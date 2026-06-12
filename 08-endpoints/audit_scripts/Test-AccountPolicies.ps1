@@ -82,10 +82,15 @@ if ($Process.ExitCode -ne 0) {
 
 $ConfigContent = Get-Content -Path $CfgFile -Raw
 $AccountSettings = @{
-    "LockoutBadCount"     = 10
-    "ResetLockoutCount"   = 15
-    "LockoutDuration"     = 15
-    "ClearTextPassword"   = 0
+    "LockoutBadCount"       = 10
+    "ResetLockoutCount"     = 15
+    "LockoutDuration"       = 15
+    "ClearTextPassword"     = 0
+    "MinimumPasswordLength" = 14
+    "PasswordComplexity"    = 1
+    "PasswordHistorySize"   = 24
+    "MaxPasswordAge"        = 0
+    "MinPasswordAge"        = 1
 }
 
 foreach ($Key in $AccountSettings.Keys) {

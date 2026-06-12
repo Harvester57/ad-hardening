@@ -17,7 +17,13 @@
     * `Computer Configuration\Administrative Templates\Windows Components\Microsoft Account`
     * `Computer Configuration\Administrative Templates\Windows Components\Windows Hello for Business`
   * **Registry Locations**:
-    * Configured via `GptTmpl.inf` (SecEdit System Access settings)
+    * Configured via `GptTmpl.inf` (SecEdit System Access settings):
+      * `MinimumPasswordLength` = `14` (14 characters minimum)
+      * `PasswordComplexity` = `1` (Complexity enabled)
+      * `PasswordHistorySize` = `24` (24 passwords remembered)
+      * `MaxPasswordAge` = `0` (Password does not expire / disabled)
+      * `MinPasswordAge` = `1` (1 day minimum)
+      * `ClearTextPassword` = `0` (Reversible encryption disabled)
     * `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Winlogon`
       * `ScRemoveOption` = `"1"` (REG_SZ, 1 = Lock Workstation)
       * `CachedLogonsCount` = `0` (REG_DWORD)
@@ -62,6 +68,8 @@ Securing authentication parameters and account controls reduces the risk of pass
 1. **Account Lockout Threshold (`LockoutBadCount`)**: Brute-force and password-spraying attacks target user accounts to discover credentials. If no lockout threshold is configured, an attacker can make infinite password attempts. Configuring a lockout threshold of 10 bad attempts mitigates online brute-force attacks.
 2. **Account Lockout Reset (`ResetLockoutCount`)**: This policy dictates how long the failed logon counter persists before resetting. Setting this to 15 minutes ensures that password attempts are restricted over time without introducing major helpdesk overhead.
 3. **Reversible Encryption (`ClearTextPassword`)**: Storing passwords using reversible encryption is equivalent to storing cleartext passwords in the directory database. This key option exists only for legacy application support (such as CHAP authentication) and must be disabled to prevent database dumping/credential recovery.
+4. **Local Password Complexity and Minimum Length (`MinimumPasswordLength`, `PasswordComplexity`)**: Setting the minimum password length to 14 characters and enabling complexity makes offline brute-force and dictionary attacks significantly harder. A length of 14 characters is the standard baseline recommended by ANSSI and CIS for general workstations.
+5. **Password History and Age (`PasswordHistorySize`, `MaxPasswordAge`, `MinPasswordAge`)**: Mandating a history of 24 prevents users from cycling between a few similar passwords. Disabling password expiration (`MaxPasswordAge = 0`) aligns with NIST SP 800-63B and modern ANSSI guidelines. Since 14-character complex passwords are sufficiently robust, forcing periodic changes is deprecated as it often leads users to write down passwords or choose predictable variations. A minimum age of 1 day prevents users from immediately bypassing the history requirement by changing their password 24 times in succession.
 4. **Smart Card Removal Behavior (`ScRemoveOption`)**: In secure environments using Smart Card or token-based authentication, removing the card must automatically lock the desktop session (`1`). If disabled, a user leaving their workstation with the card removed leaves the session exposed.
 5. **Blank Passwords Limit (`LimitBlankPasswordUse`)**: Restricting the use of blank passwords to physical console logons prevents attackers from using empty-password accounts to authenticate remotely over network shares or RDP.
 6. **Logon Caching Restriction (`CachedLogonsCount` = `0`) and Hashing Complexity (`NL$IterationCount` = `1954`)**: By default, Windows caches previous logons locally as MSCacheV2 hashes, derived using PBKDF2-SHA1. Setting `CachedLogonsCount` to `0` prevents the local storage of credentials for offline validation on standard workstations, forcing authentication against a DC. For systems where caching must be enabled (such as isolated member servers or laptops), the iteration count of the hashing algorithm should be increased using `NL$IterationCount`. Setting it to `1954` results in 2,000,896 rounds of PBKDF2-SHA1, dramatically increasing resistance to offline brute-force and GPU-accelerated cracking attacks (like RTX 4090 models).
@@ -75,6 +83,8 @@ Securing authentication parameters and account controls reduces the risk of pass
 * **Account Lockouts**: Legitimate users who forget their passwords may lock themselves out. Standard procedures must exist for administrative reset of locked accounts.
 * **Smart Card Removal**: Users must be trained to carry their smart cards with them, which automatically locks the session. Re-authenticating requires inserting the card and entering the PIN.
 * **Reversible Encryption**: Disabling reversible encryption may break legacy applications that rely on reading cleartext password equivalents. These applications should be modernized to support modern Kerberos or SAML/OIDC federations.
+* **Minimum Password Length (14 characters)**: Users with short passwords will be forced to choose a longer password (at least 14 characters) during their next password change. Systems or service accounts with hardcoded shorter credentials must be updated before enforcing this policy.
+* **No Password Expiration (MaxPasswordAge = 0)**: Users will no longer be prompted to periodically change their passwords, reducing helpdesk calls related to expired password lockouts and discouraging the use of weak incremental password schemes.
 * **Logon Caching (CachedLogonsCount = 0)**: Workstations must have active, real-time connectivity to a Domain Controller to allow users to log on. Off-domain logons (e.g., users traveling or working offline without a pre-boot VPN connection) will fail. Remote users must use pre-boot VPN tunnels or alternate remote access architectures.
 * **PBKDF2 Iteration Overhead**: Increasing the iteration count raises the CPU processing time required during logons that use cached credentials. A value of 1954 may introduce a slight delay (typically under 1 second) during interactive logins on older hardware.
 
@@ -96,6 +106,11 @@ These settings must be configured in the **Default Domain Policy** or a GPO link
      * **Reset account lockout counter after**: `15` minutes
      * **Account lockout duration**: `15` minutes (Must be greater than or equal to reset time)
    * **Password Policy**:
+     * **Enforce password history**: `24` passwords remembered
+     * **Maximum password age**: `0` days (never expire)
+     * **Minimum password age**: `1` day
+     * **Minimum password length**: `14` characters
+     * **Password must meet complexity requirements**: `Enabled`
      * **Store passwords using reversible encryption**: `Disabled`
 
 #### Step 2: Configure Local Security Options
@@ -282,10 +297,15 @@ $NewLines = @()
 $InSystemAccess = $false
 
 $AccountSettings = @{
-    "LockoutBadCount"     = 10
-    "ResetLockoutCount"   = 15
-    "LockoutDuration"     = 15
-    "ClearTextPassword"   = 0
+    "LockoutBadCount"       = 10
+    "ResetLockoutCount"     = 15
+    "LockoutDuration"       = 15
+    "ClearTextPassword"     = 0
+    "MinimumPasswordLength" = 14
+    "PasswordComplexity"    = 1
+    "PasswordHistorySize"   = 24
+    "MaxPasswordAge"        = 0
+    "MinPasswordAge"        = 1
 }
 
 foreach ($Line in $Lines) {
@@ -429,10 +449,15 @@ if ($Process.ExitCode -ne 0) {
 
 $ConfigContent = Get-Content -Path $CfgFile -Raw
 $AccountSettings = @{
-    "LockoutBadCount"     = 10
-    "ResetLockoutCount"   = 15
-    "LockoutDuration"     = 15
-    "ClearTextPassword"   = 0
+    "LockoutBadCount"       = 10
+    "ResetLockoutCount"     = 15
+    "LockoutDuration"       = 15
+    "ClearTextPassword"     = 0
+    "MinimumPasswordLength" = 14
+    "PasswordComplexity"    = 1
+    "PasswordHistorySize"   = 24
+    "MaxPasswordAge"        = 0
+    "MinPasswordAge"        = 1
 }
 
 foreach ($Key in $AccountSettings.Keys) {
@@ -463,7 +488,7 @@ if ($Vulnerable) {
 
 ---
 
-## 🔗 Sources & Compliance References
+## Sources & Compliance References
 * **CIS Microsoft Windows 10/11 Benchmark**: Section 1.1 (Password Policy), Section 1.2 (Account Lockout Policy), Section 2.3.7.3 (Accounts: Limit local account use of blank passwords...), Section 2.3.9.5 (Interactive logon: Smart card removal behavior), Section 2.3.10.2 (Microsoft network client: Send unencrypted password), Section 2.3.11.8 (Network access: Allow anonymous SID/Name translation), Section 2.3.11.10 (Network security: Allow LocalSystem NULL session fallback)
 * **ANSSI AD Hardening Guide**: Recommendations on password complexity, reversible encryption blocks, lockout management, and domain member secure channels.
 * **DoD Windows 11 Computer STIG v2r6**: Various account policy, PIN complexity, Windows Hello for Business, Microsoft account restrictions, WDigest disabled, and Netlogon secure channel parameters.
