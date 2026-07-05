@@ -1,37 +1,33 @@
 # Audit-PawSecureBoot.ps1
-# Queries UEFI Secure Boot parameters and audits BlackLotus mitigation registry settings.
+# Description: Queries UEFI Secure Boot parameters and audits UEFI Secure Boot status.
 
-Write-Host "--- Auditing UEFI Secure Boot & BlackLotus Mitigations ---" -ForegroundColor Cyan
+Write-Host "--- Auditing UEFI Secure Boot ---" -ForegroundColor Cyan
 
 $script:NonCompliant = $false
 
+# 1. Verify boot environment type
+if ($env:firmware_type -eq "UEFI") {
+    Write-Host "    - Boot Environment Type: UEFI" -ForegroundColor Green
+} else {
+    Write-Host "    - VULNERABLE: System booted in Legacy BIOS mode (CSM enabled) or firmware type is unrecognized." -ForegroundColor Red
+    $script:NonCompliant = $true
+}
+
+# 2. Verify Secure Boot status
 try {
+    # Confirm-SecureBootUEFI returns $true if Secure Boot is active, $false if disabled,
+    # and throws an exception if the platform does not support UEFI or Secure Boot.
     $SecureBootState = Confirm-SecureBootUEFI -ErrorAction Stop
     
     $Color = if ($SecureBootState -eq $true) { "Green" } else { "Red" }
     Write-Host "    - Secure Boot Active: $SecureBootState" -ForegroundColor $Color
     if ($SecureBootState -eq $false) { $script:NonCompliant = $true }
 } catch [System.PlatformNotSupportedException] {
-    Write-Host "    - UEFI Secure Boot is not supported on this platform (Legacy BIOS mode)." -ForegroundColor Red
+    Write-Host "    - VULNERABLE: UEFI Secure Boot is not supported on this platform (Legacy BIOS mode)." -ForegroundColor Red
     $script:NonCompliant = $true
 } catch {
-    Write-Host "    - Secure Boot is disabled in firmware or cannot be verified. Error: $($_.Exception.Message)" -ForegroundColor Red
-    $script:NonCompliant = $true
-}
-
-$Path = "HKLM:\SYSTEM\CurrentControlSet\Control\Secureboot"
-if (Test-Path $Path) {
-    $Val = Get-ItemProperty -Path $Path -Name "AvailableUpdates" -ErrorAction SilentlyContinue
-    $UpdateVal = if ($Val) { $Val.AvailableUpdates } else { 0 }
-    
-    if ($UpdateVal -ge 64) {
-        Write-Host "    - BlackLotus Revocation Updates (AvailableUpdates): $UpdateVal" -ForegroundColor Green
-    } else {
-        Write-Host "    - BlackLotus Revocation Updates (AvailableUpdates): $UpdateVal (Non-Compliant - DBX/SVN revocations not triggered)" -ForegroundColor Red
-        $script:NonCompliant = $true
-    }
-} else {
-    Write-Host "    - BlackLotus Revocation Updates: Registry path not found" -ForegroundColor Red
+    # If cmdlet throws unauthorized access or not enabled error
+    Write-Host "    - VULNERABLE: Secure Boot is disabled in firmware or cannot be verified. Error: $($_.Exception.Message)" -ForegroundColor Red
     $script:NonCompliant = $true
 }
 
