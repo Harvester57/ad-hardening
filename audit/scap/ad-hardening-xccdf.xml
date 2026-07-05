@@ -52,6 +52,7 @@
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-DC-031" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-DC-032" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-DC-033" selected="true" />
+    <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-DC-034" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-001" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-002" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-003" selected="true" />
@@ -164,6 +165,7 @@
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-PAW-033" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-PAW-034" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-PAW-035" selected="true" />
+    <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-PAW-036" selected="true" />
   </Profile>
   <Profile id="xccdf_org.adhardening.benchmarks_profile_Endpoint">
     <title>Endpoint Hardening Profile</title>
@@ -203,6 +205,7 @@
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-END-033" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-END-034" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-END-035" selected="true" />
+    <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-END-036" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-002" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-006" selected="true" />
     <select idref="xccdf_org.adhardening.benchmarks_rule_REQ-ID-007" selected="true" />
@@ -9633,6 +9636,186 @@ Set-ItemProperty -Path $Path -Name "AvailableUpdates" -Value 22852 -Type DWord -
 Write-Host "[+] BlackLotus DBX and 2023 CA revocation updates configured in registry. A system reboot is required." -ForegroundColor Green</fix>
       <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
         <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:2033" />
+      </check>
+    </Rule>
+    <Rule id="xccdf_org.adhardening.benchmarks_rule_REQ-DC-034" severity="high" weight="10.0" selected="false">
+      <title>[REQ-DC-034] Configure Windows Defender Application Control</title>
+      <description>
+        <xhtml:p>
+          <xhtml:strong>Target Scope:</xhtml:strong>
+        </xhtml:p>
+        <xhtml:ul>
+          <xhtml:li>
+            <xhtml:strong>Applicable Systems</xhtml:strong>: Domain Controllers</xhtml:li>
+          <xhtml:li>
+            <xhtml:strong>Operating Systems</xhtml:strong>: Windows Server 2016, Windows Server 2019, Windows Server 2022, Windows Server 2025</xhtml:li>
+        </xhtml:ul>
+        <xhtml:p>
+          <xhtml:strong>File Path: </xhtml:strong>
+          <xhtml:code>02-domain-controllers/configure-wdac.md</xhtml:code>
+        </xhtml:p>
+      </description>
+      <rationale>
+        <xhtml:p>Domain Controllers represent the highest privilege tier (Tier 0) in an Active Directory forest. Traditional signature-based antivirus solutions are easily bypassed by custom, compiled executables, memory injection scripts, or zero-day payloads.</xhtml:p>
+        <xhtml:p>
+          <xhtml:strong>Windows Defender Application Control (WDAC)</xhtml:strong> enforces a strict trust-based model for binary and script execution. By restricting the operating system to only run signed, trusted system files and administrative utilities, WDAC blocks unauthorized software, remote access tools, and custom malware. Deploying WDAC on Domain Controllers mitigates administrative credential dumping, domain compromises, and malware execution in kernel or user space.</xhtml:p>
+      </rationale>
+      <fixtext>
+        <xhtml:h3>Option A: Group Policy Object (GPO) Configuration (Preferred)</xhtml:h3>
+        <xhtml:p>To deploy WDAC via Group Policy, the policy XML must first be generated, compiled, and placed in a secure shared intranet network path or local path on Domain Controllers.</xhtml:p>
+        <xhtml:h4>1. Generate and Compile the Policy (on a Reference Domain Controller)</xhtml:h4>
+        <xhtml:p>Run the following PowerShell commands to generate the Microsoft Default Windows baseline policy: <xhtml:code />
+          <xhtml:code>powershell # Generate the baseline policy XML New-CIPolicy -MultiplePolicyFormat -Level FilePublisher -FilePath "C:\WDAC\DCBaselinePolicy.xml" -UserPEs  # Compile the XML policy into a binary CIP file ConvertFrom-CIPolicy -XmlFilePath "C:\WDAC\DCBaselinePolicy.xml" -BinaryFilePath "C:\WDAC\DCBaselinePolicy.cip" </xhtml:code>
+          <xhtml:code />
+        </xhtml:p>
+        <xhtml:h4>2. Deploy the Policy via GPO</xhtml:h4>
+        <xhtml:ol>
+          <xhtml:li>Copy the compiled <xhtml:code>DCBaselinePolicy.cip</xhtml:code> file to a local secure directory on all target Domain Controllers (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>) or host it on a network share.</xhtml:li>
+          <xhtml:li>Open the <xhtml:strong>Group Policy Management Console</xhtml:strong> (<xhtml:code>gpmc.msc</xhtml:code>).</xhtml:li>
+          <xhtml:li>Create or edit a GPO linked to the Domain Controllers OU (e.g., <xhtml:code>GPO_Hardening_DomainControllers</xhtml:code>).</xhtml:li>
+          <xhtml:li>Navigate to:</xhtml:li>
+          <xhtml:li>
+            <xhtml:code>Computer Configuration\Administrative Templates\System\Device Guard</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>Configure the following setting:</xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Policy</xhtml:em>*: <xhtml:code>Deploy Windows Defender Application Control</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Setting</xhtml:em>*: <xhtml:code>Enabled</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Code Integrity Policy File Path</xhtml:em>*: Enter the local path (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>) or network share path.</xhtml:li>
+        </xhtml:ol>
+        <xhtml:hr />
+        <xhtml:h3>Option B: PowerShell &amp; Registry Configuration (Remediation / Non-GPO)</xhtml:h3>
+        <xhtml:p>Run the following scripts locally to generate a baseline WDAC policy, enable Audit Mode, and configure local parameters.</xhtml:p>
+        <xhtml:h1>Configure-DCWDACLocalPolicy.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="implementation_scripts/Configure-DCWDACLocalPolicy.ps1">Download Script: Configure-DCWDACLocalPolicy.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Configure-DCWDACLocalPolicy.ps1
+# Description: Generates a baseline local Code Integrity policy for Domain Controllers, sets it to Audit Mode, and compiles it.
+
+Write-Host "--- Configuring Domain Controller WDAC Local Policy Baseline ---" -ForegroundColor Cyan
+
+# Create working directories
+$WdacDir = "C:\Windows\System32\CodeIntegrity"
+if (-not (Test-Path $WdacDir)) {
+    New-Item -Path $WdacDir -ItemType Directory -Force | Out-Null
+}
+
+# 1. Generate the Default Windows Policy
+Write-Host "[+] Generating Default Windows code integrity rules..." -ForegroundColor Gray
+$PolicyXml = "C:\Windows\Temp\DCDefaultWindows.xml"
+$PolicyBin = "$WdacDir\SIPolicy.p7b"
+
+# Create a policy based on Microsoft's default rules (trusts Windows, Store, and Driver files)
+New-CIPolicy -FilePath $PolicyXml -Level Windows -UserPEs -ErrorAction Stop
+
+# 2. Set Policy to Audit Mode (Rule Option 3 represents Audit Mode)
+Write-Host "[+] Setting WDAC policy to Audit Mode for baseline logging..." -ForegroundColor Gray
+Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
+
+# 3. Compile the XML into the binary policy expected by the bootloader
+Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
+ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
+
+# Cleanup temp files
+if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
+
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</xhtml:code>
+        </xhtml:pre>
+        <xhtml:p>
+          <xhtml:em>To verify the setting has been applied:</xhtml:em>
+        </xhtml:p>
+        <xhtml:h1>Test-DCWDACStatus.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="audit_scripts/Test-DCWDACStatus.ps1">Download Script: Test-DCWDACStatus.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Test-DCWDACStatus.ps1
+# Description: Audits the local Domain Controller to check if Code Integrity policies and HVCI are active.
+
+Write-Host "--- Auditing Domain Controller WDAC State ---" -ForegroundColor Cyan
+$Vulnerable = $false
+
+# 1. Query WMI class for Code Integrity status
+try {
+    $CI = Get-CimInstance -Namespace "Root\Microsoft\Windows\CI" -ClassName "MSFT_Sipolicy" -ErrorAction Stop
+    if ($null -ne $CI -and $CI.Count -gt 0) {
+        Write-Host "`n[+] Found $($CI.Count) active Code Integrity policies." -ForegroundColor Green
+        foreach ($Policy in $CI) {
+            Write-Host "    - Policy: $($Policy.FriendlyName) | ID: $($Policy.PolicyID) | Enforced: $($Policy.EnforcementMode)" -ForegroundColor Green
+        }
+    } else {
+        Write-Host "`n[-] No active Code Integrity / WDAC policies detected via WMI." -ForegroundColor Yellow
+    }
+} catch {
+    Write-Host "`n[-] Could not query WMI MSFT_Sipolicy. This is expected if no WDAC policies are currently deployed." -ForegroundColor Gray
+}
+
+# 2. Check Memory Integrity (HVCI) configuration
+$ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+if (Test-Path $ScenariosPath) {
+    $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
+    if ($null -ne $HvciStatus -and $HvciStatus.Enabled -eq 1) {
+        Write-Host "[+] Memory Integrity (HVCI) is enabled." -ForegroundColor Green
+    } else {
+        Write-Host "[!] VULNERABLE: Memory Integrity (HVCI) is disabled in the registry." -ForegroundColor Red
+        $Vulnerable = $true
+    }
+} else {
+    Write-Host "[!] VULNERABLE: Memory Integrity scenario registry path does not exist." -ForegroundColor Red
+    $Vulnerable = $true
+}
+
+# 3. Final Verdict
+if ($Vulnerable) {
+    Write-Host "`n[!] Verification FAILED: One or more driver security controls are not configured." -ForegroundColor Red
+} else {
+    Write-Host "`n[+] Verification PASSED: WDAC driver settings and HVCI are correctly configured." -ForegroundColor Green
+}</xhtml:code>
+        </xhtml:pre>
+        <xhtml:hr />
+      </fixtext>
+      <fix system="urn:xccdf:fix:script:powershell"># Configure-DCWDACLocalPolicy.ps1
+# Description: Generates a baseline local Code Integrity policy for Domain Controllers, sets it to Audit Mode, and compiles it.
+
+Write-Host "--- Configuring Domain Controller WDAC Local Policy Baseline ---" -ForegroundColor Cyan
+
+# Create working directories
+$WdacDir = "C:\Windows\System32\CodeIntegrity"
+if (-not (Test-Path $WdacDir)) {
+    New-Item -Path $WdacDir -ItemType Directory -Force | Out-Null
+}
+
+# 1. Generate the Default Windows Policy
+Write-Host "[+] Generating Default Windows code integrity rules..." -ForegroundColor Gray
+$PolicyXml = "C:\Windows\Temp\DCDefaultWindows.xml"
+$PolicyBin = "$WdacDir\SIPolicy.p7b"
+
+# Create a policy based on Microsoft's default rules (trusts Windows, Store, and Driver files)
+New-CIPolicy -FilePath $PolicyXml -Level Windows -UserPEs -ErrorAction Stop
+
+# 2. Set Policy to Audit Mode (Rule Option 3 represents Audit Mode)
+Write-Host "[+] Setting WDAC policy to Audit Mode for baseline logging..." -ForegroundColor Gray
+Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
+
+# 3. Compile the XML into the binary policy expected by the bootloader
+Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
+ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
+
+# Cleanup temp files
+if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
+
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</fix>
+      <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
+        <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:2034" />
       </check>
     </Rule>
   </Group>
@@ -32404,6 +32587,186 @@ Write-Host "[+] BlackLotus DBX and 2023 CA revocation updates configured in regi
         <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:7035" />
       </check>
     </Rule>
+    <Rule id="xccdf_org.adhardening.benchmarks_rule_REQ-PAW-036" severity="high" weight="10.0" selected="false">
+      <title>[REQ-PAW-036] Configure Windows Defender Application Control</title>
+      <description>
+        <xhtml:p>
+          <xhtml:strong>Target Scope:</xhtml:strong>
+        </xhtml:p>
+        <xhtml:ul>
+          <xhtml:li>
+            <xhtml:strong>Applicable Systems</xhtml:strong>: Privileged Access Workstations (PAWs)</xhtml:li>
+          <xhtml:li>
+            <xhtml:strong>Operating Systems</xhtml:strong>: Windows 10, Windows 11 (Enterprise and Professional editions)</xhtml:li>
+        </xhtml:ul>
+        <xhtml:p>
+          <xhtml:strong>File Path: </xhtml:strong>
+          <xhtml:code>07-paws/configure-wdac.md</xhtml:code>
+        </xhtml:p>
+      </description>
+      <rationale>
+        <xhtml:p>Privileged Access Workstations (PAWs) are dedicated administrative hosts used to manage high-value assets such as Domain Controllers and identity systems. Because they handle Tier 0 administrative credentials, they are highly targeted by adversaries.</xhtml:p>
+        <xhtml:p>
+          <xhtml:strong>Windows Defender Application Control (WDAC)</xhtml:strong> provides kernel-enforced application control to ensure that only trusted code executes on PAWs. Standard application control options like AppLocker operate primarily in user mode, whereas WDAC enforces integrity at both the kernel (KMCI) and user mode (UMCI) levels. Implementing a baseline WDAC policy that restricts software execution exclusively to Microsoft-signed code and trusted system components blocks unauthorized administrative tools, remote monitoring agents, and malicious payloads.</xhtml:p>
+      </rationale>
+      <fixtext>
+        <xhtml:h3>Option A: Group Policy Object (GPO) Configuration (Preferred)</xhtml:h3>
+        <xhtml:p>To deploy WDAC via Group Policy, the policy XML must first be generated, compiled, and placed in a secure shared intranet network path or local path on target hosts.</xhtml:p>
+        <xhtml:h4>1. Generate and Compile the Policy (on a Reference PAW Host)</xhtml:h4>
+        <xhtml:p>Run the following PowerShell commands to generate the Microsoft Default Windows baseline policy: <xhtml:code />
+          <xhtml:code>powershell # Generate the baseline policy XML New-CIPolicy -MultiplePolicyFormat -Level FilePublisher -FilePath "C:\WDAC\PawBaselinePolicy.xml" -UserPEs  # Compile the XML policy into a binary CIP file ConvertFrom-CIPolicy -XmlFilePath "C:\WDAC\PawBaselinePolicy.xml" -BinaryFilePath "C:\WDAC\PawBaselinePolicy.cip" </xhtml:code>
+          <xhtml:code />
+        </xhtml:p>
+        <xhtml:h4>2. Deploy the Policy via GPO</xhtml:h4>
+        <xhtml:ol>
+          <xhtml:li>Copy the compiled <xhtml:code>PawBaselinePolicy.cip</xhtml:code> file to a local secure directory on all target PAWs (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>) or host it on a network share.</xhtml:li>
+          <xhtml:li>Open the <xhtml:strong>Group Policy Management Console</xhtml:strong> (<xhtml:code>gpmc.msc</xhtml:code>).</xhtml:li>
+          <xhtml:li>Create or edit a GPO linked to the PAWs OU (e.g., <xhtml:code>GPO_Hardening_PAWs</xhtml:code>).</xhtml:li>
+          <xhtml:li>Navigate to:</xhtml:li>
+          <xhtml:li>
+            <xhtml:code>Computer Configuration\Administrative Templates\System\Device Guard</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>Configure the following setting:</xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Policy</xhtml:em>*: <xhtml:code>Deploy Windows Defender Application Control</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Setting</xhtml:em>*: <xhtml:code>Enabled</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Code Integrity Policy File Path</xhtml:em>*: Enter the local path (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>) or network share path.</xhtml:li>
+        </xhtml:ol>
+        <xhtml:hr />
+        <xhtml:h3>Option B: PowerShell &amp; Registry Configuration (Remediation / Non-GPO)</xhtml:h3>
+        <xhtml:p>Run the following scripts locally to generate a baseline WDAC policy, enable Audit Mode, and configure local parameters.</xhtml:p>
+        <xhtml:h1>Configure-PawWDACLocalPolicy.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="implementation_scripts/Configure-PawWDACLocalPolicy.ps1">Download Script: Configure-PawWDACLocalPolicy.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Configure-PawWDACLocalPolicy.ps1
+# Description: Generates a baseline local Code Integrity policy for PAWs, sets it to Audit Mode, and compiles it.
+
+Write-Host "--- Configuring PAW WDAC Local Policy Baseline ---" -ForegroundColor Cyan
+
+# Create working directories
+$WdacDir = "C:\Windows\System32\CodeIntegrity"
+if (-not (Test-Path $WdacDir)) {
+    New-Item -Path $WdacDir -ItemType Directory -Force | Out-Null
+}
+
+# 1. Generate the Default Windows Policy
+Write-Host "[+] Generating Default Windows code integrity rules..." -ForegroundColor Gray
+$PolicyXml = "C:\Windows\Temp\PawDefaultWindows.xml"
+$PolicyBin = "$WdacDir\SIPolicy.p7b"
+
+# Create a policy based on Microsoft's default rules (trusts Windows, Store, and Driver files)
+New-CIPolicy -FilePath $PolicyXml -Level Windows -UserPEs -ErrorAction Stop
+
+# 2. Set Policy to Audit Mode (Rule Option 3 represents Audit Mode)
+Write-Host "[+] Setting WDAC policy to Audit Mode for baseline logging..." -ForegroundColor Gray
+Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
+
+# 3. Compile the XML into the binary policy expected by the bootloader
+Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
+ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
+
+# Cleanup temp files
+if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
+
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</xhtml:code>
+        </xhtml:pre>
+        <xhtml:p>
+          <xhtml:em>To verify the setting has been applied:</xhtml:em>
+        </xhtml:p>
+        <xhtml:h1>Test-PawWDACStatus.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="audit_scripts/Test-PawWDACStatus.ps1">Download Script: Test-PawWDACStatus.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Test-PawWDACStatus.ps1
+# Description: Audits the local PAW to check if Code Integrity policies and HVCI are active.
+
+Write-Host "--- Auditing PAW WDAC State ---" -ForegroundColor Cyan
+$Vulnerable = $false
+
+# 1. Query WMI class for Code Integrity status
+try {
+    $CI = Get-CimInstance -Namespace "Root\Microsoft\Windows\CI" -ClassName "MSFT_Sipolicy" -ErrorAction Stop
+    if ($null -ne $CI -and $CI.Count -gt 0) {
+        Write-Host "`n[+] Found $($CI.Count) active Code Integrity policies." -ForegroundColor Green
+        foreach ($Policy in $CI) {
+            Write-Host "    - Policy: $($Policy.FriendlyName) | ID: $($Policy.PolicyID) | Enforced: $($Policy.EnforcementMode)" -ForegroundColor Green
+        }
+    } else {
+        Write-Host "`n[-] No active Code Integrity / WDAC policies detected via WMI." -ForegroundColor Yellow
+    }
+} catch {
+    Write-Host "`n[-] Could not query WMI MSFT_Sipolicy. This is expected if no WDAC policies are currently deployed." -ForegroundColor Gray
+}
+
+# 2. Check Memory Integrity (HVCI) configuration
+$ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+if (Test-Path $ScenariosPath) {
+    $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
+    if ($null -ne $HvciStatus -and $HvciStatus.Enabled -eq 1) {
+        Write-Host "[+] Memory Integrity (HVCI) is enabled." -ForegroundColor Green
+    } else {
+        Write-Host "[!] VULNERABLE: Memory Integrity (HVCI) is disabled in the registry." -ForegroundColor Red
+        $Vulnerable = $true
+    }
+} else {
+    Write-Host "[!] VULNERABLE: Memory Integrity scenario registry path does not exist." -ForegroundColor Red
+    $Vulnerable = $true
+}
+
+# 3. Final Verdict
+if ($Vulnerable) {
+    Write-Host "`n[!] Verification FAILED: One or more driver security controls are not configured." -ForegroundColor Red
+} else {
+    Write-Host "`n[+] Verification PASSED: WDAC driver settings and HVCI are correctly configured." -ForegroundColor Green
+}</xhtml:code>
+        </xhtml:pre>
+        <xhtml:hr />
+      </fixtext>
+      <fix system="urn:xccdf:fix:script:powershell"># Configure-PawWDACLocalPolicy.ps1
+# Description: Generates a baseline local Code Integrity policy for PAWs, sets it to Audit Mode, and compiles it.
+
+Write-Host "--- Configuring PAW WDAC Local Policy Baseline ---" -ForegroundColor Cyan
+
+# Create working directories
+$WdacDir = "C:\Windows\System32\CodeIntegrity"
+if (-not (Test-Path $WdacDir)) {
+    New-Item -Path $WdacDir -ItemType Directory -Force | Out-Null
+}
+
+# 1. Generate the Default Windows Policy
+Write-Host "[+] Generating Default Windows code integrity rules..." -ForegroundColor Gray
+$PolicyXml = "C:\Windows\Temp\PawDefaultWindows.xml"
+$PolicyBin = "$WdacDir\SIPolicy.p7b"
+
+# Create a policy based on Microsoft's default rules (trusts Windows, Store, and Driver files)
+New-CIPolicy -FilePath $PolicyXml -Level Windows -UserPEs -ErrorAction Stop
+
+# 2. Set Policy to Audit Mode (Rule Option 3 represents Audit Mode)
+Write-Host "[+] Setting WDAC policy to Audit Mode for baseline logging..." -ForegroundColor Gray
+Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
+
+# 3. Compile the XML into the binary policy expected by the bootloader
+Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
+ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
+
+# Cleanup temp files
+if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
+
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</fix>
+      <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
+        <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:7036" />
+      </check>
+    </Rule>
   </Group>
   <Group id="xccdf_org.adhardening.benchmarks_group_Module_8__Endpoint_Hardening">
     <title>Module 8: Endpoint Hardening</title>
@@ -35721,8 +36084,8 @@ Write-Host "[+] VBS and Credential Guard registry settings applied. (Reboot requ
         <xhtml:p>Traditional signature-based antivirus solutions scan for known malware patterns. However, they are easily bypassed by custom, compiled executables, dynamic scripts, or zero-day payloads.</xhtml:p>
         <xhtml:p>
           <xhtml:strong>Windows Defender Application Control (WDAC)</xhtml:strong> is a kernel-enforced application control framework. Instead of asking "Is this file malicious?", WDAC asks "Is this file explicitly trusted?".</xhtml:p>
-        <xhtml:p>If WDAC is not configured: 1. <xhtml:strong>Payload Execution</xhtml:strong>: Standard users can execute downloaded scripts (e.g., PowerShell, VBScript) or binary files, facilitating initial access. 2. <xhtml:strong>Antivirus Bypass</xhtml:strong>: Attackers can run obfuscated code, compile payloads on the target endpoint using built-in Windows compilers (e.g., <xhtml:code>csc.exe</xhtml:code>), or run memory injection scripts that standard antivirus signatures miss. 3. <xhtml:strong>Driver Exploitation (BYOVD)</xhtml:strong>: Attackers can load vulnerable, cryptographically signed third-party drivers (Bring Your Own Vulnerable Driver) to execute arbitrary code in kernel space, disable security agents, or dump LSASS memory.</xhtml:p>
-        <xhtml:p>Deploying a strict WDAC baseline ensures that only binaries and scripts signed by Microsoft, trusted system developers, or located in protected directories (such as Windows system folders) are allowed to execute. Enforcing the Microsoft Vulnerable Driver Blocklist specifically mitigates BYOVD attacks in kernel space.</xhtml:p>
+        <xhtml:p>If WDAC is not configured: 1. <xhtml:strong>Payload Execution</xhtml:strong>: Standard users can execute downloaded scripts (e.g., PowerShell, VBScript) or binary files, facilitating initial access. 2. <xhtml:strong>Antivirus Bypass</xhtml:strong>: Attackers can run obfuscated code, compile payloads on the target endpoint using built-in Windows compilers (e.g., <xhtml:code>csc.exe</xhtml:code>), or run memory injection scripts that standard antivirus signatures miss.</xhtml:p>
+        <xhtml:p>Deploying a strict WDAC baseline ensures that only binaries and scripts signed by Microsoft, trusted system developers, or located in protected directories (such as Windows system folders) are allowed to execute.</xhtml:p>
       </rationale>
       <fixtext>
         <xhtml:h3>Option A: Group Policy Object (GPO) Configuration (Preferred)</xhtml:h3>
@@ -35753,40 +36116,17 @@ Write-Host "[+] VBS and Credential Guard registry settings applied. (Reboot requ
           <xhtml:li>
             <xhtml:em> </xhtml:em>
             <xhtml:em>Code Integrity Policy File Path</xhtml:em>*: Enter the path to the policy file (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code> or a UNC share path).</xhtml:li>
-          <xhtml:li>To ensure the built-in system driver blocklist is active on modern builds, configure the following registry setting via Group Policy Preferences:</xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Path</xhtml:em>*: Computer Configuration\Preferences\Windows Settings\Registry</xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Hive</xhtml:em>*: <xhtml:code>HKEY_LOCAL_MACHINE</xhtml:code>
-          </xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Key Path</xhtml:em>*: <xhtml:code>SYSTEM\CurrentControlSet\Control\CI\Config</xhtml:code>
-          </xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Value Name</xhtml:em>*: <xhtml:code>VulnerableDriverBlocklistEnable</xhtml:code>
-          </xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Value Type</xhtml:em>*: <xhtml:code>REG_DWORD</xhtml:code>
-          </xhtml:li>
-          <xhtml:li>
-            <xhtml:em> </xhtml:em>
-            <xhtml:em>Value Data</xhtml:em>*: <xhtml:code>1</xhtml:code>
-          </xhtml:li>
         </xhtml:ol>
         <xhtml:hr />
         <xhtml:h3>Option B: PowerShell &amp; Registry Configuration (Remediation / Non-GPO)</xhtml:h3>
         <xhtml:p>Run the following scripts locally to generate a baseline WDAC policy, enable Audit Mode, and configure local registry parameters.</xhtml:p>
+        <xhtml:h1>Configure-WDACLocalPolicy.ps1</xhtml:h1>
         <xhtml:p>
           <xhtml:a href="implementation_scripts/Configure-WDACLocalPolicy.ps1">Download Script: Configure-WDACLocalPolicy.ps1</xhtml:a>
         </xhtml:p>
         <xhtml:pre>
           <xhtml:code># Configure-WDACLocalPolicy.ps1
-# Generates a baseline local Code Integrity policy, sets it to Audit Mode, and enables the Vulnerable Driver Blocklist.
+# Description: Generates a baseline local Code Integrity policy, sets it to Audit Mode, and compiles it.
 
 Write-Host "--- Configuring WDAC Local Policy Baseline ---" -ForegroundColor Cyan
 
@@ -35812,28 +36152,23 @@ Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
 Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
 ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
 
-# 4. Enable Vulnerable Driver Blocklist in Registry
-Write-Host "[+] Enabling Vulnerable Driver Blocklist in registry..." -ForegroundColor Gray
-$ConfigPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
-if (-not (Test-Path $ConfigPath)) {
-    New-Item -Path $ConfigPath -Force | Out-Null
-}
-Set-ItemProperty -Path $ConfigPath -Name "VulnerableDriverBlocklistEnable" -Value 1 -Type DWord -ErrorAction Stop
-
 # Cleanup temp files
 if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
 
-Write-Host "[+] Local WDAC baseline policy and driver blocklist configured. Reboot required." -ForegroundColor Green</xhtml:code>
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</xhtml:code>
         </xhtml:pre>
         <xhtml:p>
           <xhtml:em>To audit the running WDAC policy states:</xhtml:em>
+        </xhtml:p>
+        <xhtml:h1>Test-WDACStatus.ps1</xhtml:h1>
+        <xhtml:p>
           <xhtml:a href="audit_scripts/Test-WDACStatus.ps1">Download Script: Test-WDACStatus.ps1</xhtml:a>
         </xhtml:p>
         <xhtml:pre>
           <xhtml:code># Test-WDACStatus.ps1
-# Audits the local system to check if Code Integrity policies, the Vulnerable Driver Blocklist, and HVCI are active.
+# Description: Audits the local system to check if Code Integrity policies and HVCI are active.
 
-Write-Host "--- Auditing WDAC and Driver Blocklist State ---" -ForegroundColor Cyan
+Write-Host "--- Auditing WDAC State ---" -ForegroundColor Cyan
 $Vulnerable = $false
 
 # 1. Query WMI class for Code Integrity status
@@ -35851,23 +36186,7 @@ try {
     Write-Host "`n[-] Could not query WMI MSFT_Sipolicy. This is expected if no WDAC policies are currently deployed." -ForegroundColor Gray
 }
 
-# 2. Check Vulnerable Driver Blocklist Registry configuration
-$ConfigPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
-$ValueName = "VulnerableDriverBlocklistEnable"
-if (Test-Path $ConfigPath) {
-    $RegValue = Get-ItemProperty -Path $ConfigPath -Name $ValueName -ErrorAction SilentlyContinue
-    if ($null -ne $RegValue -and $RegValue.$ValueName -eq 1) {
-        Write-Host "[+] Vulnerable Driver Blocklist is enabled in the registry." -ForegroundColor Green
-    } else {
-        Write-Host "[!] VULNERABLE: Vulnerable Driver Blocklist is disabled or not set in the registry." -ForegroundColor Red
-        $Vulnerable = $true
-    }
-} else {
-    Write-Host "[!] VULNERABLE: Code Integrity Config registry path does not exist." -ForegroundColor Red
-    $Vulnerable = $true
-}
-
-# 3. Check Memory Integrity (HVCI) configuration
+# 2. Check Memory Integrity (HVCI) configuration
 $ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
 if (Test-Path $ScenariosPath) {
     $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
@@ -35882,7 +36201,7 @@ if (Test-Path $ScenariosPath) {
     $Vulnerable = $true
 }
 
-# 4. Final Verdict
+# 3. Final Verdict
 if ($Vulnerable) {
     Write-Host "`n[!] Verification FAILED: One or more driver security controls are not configured." -ForegroundColor Red
 } else {
@@ -35892,7 +36211,7 @@ if ($Vulnerable) {
         <xhtml:hr />
       </fixtext>
       <fix system="urn:xccdf:fix:script:powershell"># Configure-WDACLocalPolicy.ps1
-# Generates a baseline local Code Integrity policy, sets it to Audit Mode, and enables the Vulnerable Driver Blocklist.
+# Description: Generates a baseline local Code Integrity policy, sets it to Audit Mode, and compiles it.
 
 Write-Host "--- Configuring WDAC Local Policy Baseline ---" -ForegroundColor Cyan
 
@@ -35918,18 +36237,10 @@ Set-RuleOption -FilePath $PolicyXml -Option 3 -ErrorAction SilentlyContinue
 Write-Host "[+] Compiling Code Integrity XML into SIPolicy.p7b..." -ForegroundColor Gray
 ConvertFrom-CIPolicy -XmlFilePath $PolicyXml -BinaryFilePath $PolicyBin -ErrorAction Stop
 
-# 4. Enable Vulnerable Driver Blocklist in Registry
-Write-Host "[+] Enabling Vulnerable Driver Blocklist in registry..." -ForegroundColor Gray
-$ConfigPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
-if (-not (Test-Path $ConfigPath)) {
-    New-Item -Path $ConfigPath -Force | Out-Null
-}
-Set-ItemProperty -Path $ConfigPath -Name "VulnerableDriverBlocklistEnable" -Value 1 -Type DWord -ErrorAction Stop
-
 # Cleanup temp files
 if (Test-Path $PolicyXml) { Remove-Item $PolicyXml -Force }
 
-Write-Host "[+] Local WDAC baseline policy and driver blocklist configured. Reboot required." -ForegroundColor Green</fix>
+Write-Host "[+] Local WDAC baseline policy configured. Reboot required." -ForegroundColor Green</fix>
       <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
         <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:8011" />
       </check>
@@ -44254,6 +44565,215 @@ Set-ItemProperty -Path $Path -Name "AvailableUpdates" -Value 22852 -Type DWord -
 Write-Host "[+] BlackLotus DBX and 2023 CA revocation updates configured in registry. A system reboot is required." -ForegroundColor Green</fix>
       <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
         <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:8035" />
+      </check>
+    </Rule>
+    <Rule id="xccdf_org.adhardening.benchmarks_rule_REQ-END-036" severity="high" weight="10.0" selected="false">
+      <title>[REQ-END-036] Enable WDAC Driver Blocklist</title>
+      <description>
+        <xhtml:p>
+          <xhtml:strong>Target Scope:</xhtml:strong>
+        </xhtml:p>
+        <xhtml:ul>
+          <xhtml:li>
+            <xhtml:strong>Applicable Systems</xhtml:strong>: Tier 2 client workstations</xhtml:li>
+          <xhtml:li>
+            <xhtml:strong>Operating Systems</xhtml:strong>: Windows 10, Windows 11 (Enterprise and Professional editions)</xhtml:li>
+        </xhtml:ul>
+        <xhtml:p>
+          <xhtml:strong>File Path: </xhtml:strong>
+          <xhtml:code>08-endpoints/enable-wdac-driver-blocklist.md</xhtml:code>
+        </xhtml:p>
+      </description>
+      <rationale>
+        <xhtml:p>Attackers frequently employ "Bring Your Own Vulnerable Driver" (BYOVD) attacks to bypass Windows kernel protections on standard endpoints. In a BYOVD attack, an adversary with administrative privileges installs a legitimate, cryptographically signed third-party driver that contains a known, exploitable vulnerability. The attacker then exploits this vulnerability to execute arbitrary code with kernel privileges, allowing them to disable security agents, dump LSASS memory, or tamper with system integrity.</xhtml:p>
+        <xhtml:p>Enforcing the <xhtml:strong>Microsoft Vulnerable Driver Blocklist</xhtml:strong> via Windows Defender Application Control (WDAC) prevents known vulnerable or malicious drivers from loading in kernel space. By restricting the WDAC policy to <xhtml:strong>Kernel Mode Code Integrity (KMCI) only</xhtml:strong> (omitting user-mode enforcement), the control shields the system kernel from driver-based exploits on endpoint hosts without introducing administrative overhead or blocking standard user-mode applications.</xhtml:p>
+      </rationale>
+      <fixtext>
+        <xhtml:h3>Option A: Group Policy Object (GPO) Configuration (Preferred)</xhtml:h3>
+        <xhtml:p>To enforce the driver blocklist across all endpoints, you can deploy the Microsoft recommended block rules as a custom WDAC policy.</xhtml:p>
+        <xhtml:ol>
+          <xhtml:li>Download the Microsoft recommended driver block rules XML from the official Microsoft documentation.</xhtml:li>
+          <xhtml:li>Edit the XML to ensure it operates in <xhtml:strong>Audit Mode</xhtml:strong> first, then convert the XML configuration into a binary format:</xhtml:li>
+          <xhtml:li>
+            <xhtml:code />`powershell</xhtml:li>
+          <xhtml:li>ConvertFrom-CIPolicy -XmlFilePath "C:\WDAC\DriverBlocklist.xml" -BinaryFilePath "C:\WDAC\SIPolicy.p7b"</xhtml:li>
+          <xhtml:li>
+            <xhtml:code />
+            <xhtml:code />
+          </xhtml:li>
+          <xhtml:li>Copy the compiled <xhtml:code>SIPolicy.p7b</xhtml:code> file to a secure local path on all target endpoints (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>) or a share.</xhtml:li>
+          <xhtml:li>Open the <xhtml:strong>Group Policy Management Console</xhtml:strong> (<xhtml:code>gpmc.msc</xhtml:code>) on a domain management host.</xhtml:li>
+          <xhtml:li>Create or edit a GPO linked to the workstations OU (e.g., <xhtml:code>GPO_Hardening_Workstations</xhtml:code>).</xhtml:li>
+          <xhtml:li>Navigate to:</xhtml:li>
+          <xhtml:li>
+            <xhtml:code>Computer Configuration\Administrative Templates\System\Device Guard</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>Configure the following setting:</xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Policy</xhtml:em>*: <xhtml:code>Deploy Windows Defender Application Control</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Setting</xhtml:em>*: <xhtml:code>Enabled</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Code Integrity Policy File Path</xhtml:em>*: Enter the local or network path to the policy file (e.g., <xhtml:code>C:\Windows\System32\CodeIntegrity\SIPolicy.p7b</xhtml:code>).</xhtml:li>
+          <xhtml:li>To ensure the built-in system driver blocklist is active on modern builds, configure the following registry setting via Group Policy Preferences:</xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Path</xhtml:em>*: <xhtml:code>Computer Configuration\Preferences\Windows Settings\Registry</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Hive</xhtml:em>*: <xhtml:code>HKEY_LOCAL_MACHINE</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Key Path</xhtml:em>*: <xhtml:code>SYSTEM\CurrentControlSet\Control\CI\Config</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Value Name</xhtml:em>*: <xhtml:code>VulnerableDriverBlocklistEnable</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Value Type</xhtml:em>*: <xhtml:code>REG_DWORD</xhtml:code>
+          </xhtml:li>
+          <xhtml:li>
+            <xhtml:em> </xhtml:em>
+            <xhtml:em>Value Data</xhtml:em>*: <xhtml:code>1</xhtml:code>
+          </xhtml:li>
+        </xhtml:ol>
+        <xhtml:hr />
+        <xhtml:h3>Option B: PowerShell &amp; Registry Configuration (Remediation / Non-GPO)</xhtml:h3>
+        <xhtml:p>Run the following scripts locally to enable the Vulnerable Driver Blocklist registry key and ensure proper configuration.</xhtml:p>
+        <xhtml:h1>Configure-DriverBlocklist.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="implementation_scripts/Configure-DriverBlocklist.ps1">Download Script: Configure-DriverBlocklist.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Configure-DriverBlocklist.ps1
+# Description: Enables the Microsoft Vulnerable Driver Blocklist in the registry and validates VBS/HVCI settings.
+
+Write-Host "Applying hardening requirement: Enable WDAC Driver Blocklist..." -ForegroundColor Cyan
+
+# 1. Configure the registry settings to enable the blocklist
+$RegPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
+$ValueName = "VulnerableDriverBlocklistEnable"
+
+if (-not (Test-Path $RegPath)) {
+    Write-Host "[+] Creating registry path: $RegPath" -ForegroundColor Gray
+    New-Item -Path $RegPath -Force | Out-Null
+}
+
+Write-Host "[+] Setting registry value: $ValueName = 1" -ForegroundColor Gray
+Set-ItemProperty -Path $RegPath -Name $ValueName -Value 1 -Type DWord -ErrorAction Stop
+
+# 2. Validate VBS / HVCI Configuration
+$ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+if (Test-Path $ScenariosPath) {
+    $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
+    if ($null -ne $HvciStatus -and $HvciStatus.Enabled -eq 1) {
+        Write-Host "[+] Pre-requisite Check: Memory Integrity (HVCI) is enabled." -ForegroundColor Green
+    } else {
+        Write-Host "[!] Warning: Memory Integrity (HVCI) is disabled. The blocklist requires HVCI for hypervisor enforcement." -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "[!] Warning: Memory Integrity scenario configuration not found. Check VBS settings." -ForegroundColor Yellow
+}
+
+Write-Host "[+] Configuration applied successfully. A reboot is required to activate the blocklist." -ForegroundColor Green</xhtml:code>
+        </xhtml:pre>
+        <xhtml:p>
+          <xhtml:em>To verify the setting has been applied:</xhtml:em>
+        </xhtml:p>
+        <xhtml:h1>Get-DriverBlocklistStatus.ps1</xhtml:h1>
+        <xhtml:p>
+          <xhtml:a href="audit_scripts/Get-DriverBlocklistStatus.ps1">Download Script: Get-DriverBlocklistStatus.ps1</xhtml:a>
+        </xhtml:p>
+        <xhtml:pre>
+          <xhtml:code># Get-DriverBlocklistStatus.ps1
+# Description: Audits the configuration of the Microsoft Vulnerable Driver Blocklist and HVCI state.
+
+Write-Host "--- Auditing Vulnerable Driver Blocklist ---" -ForegroundColor Cyan
+$Vulnerable = $false
+
+# 1. Check registry value
+$RegPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
+$ValueName = "VulnerableDriverBlocklistEnable"
+
+if (Test-Path $RegPath) {
+    $RegValue = Get-ItemProperty -Path $RegPath -Name $ValueName -ErrorAction SilentlyContinue
+    if ($null -ne $RegValue -and $RegValue.$ValueName -eq 1) {
+        Write-Host "[+] Vulnerable Driver Blocklist is enabled in the registry." -ForegroundColor Green
+    } else {
+        Write-Host "[!] VULNERABLE: Vulnerable Driver Blocklist is disabled or not set in the registry." -ForegroundColor Red
+        $Vulnerable = $true
+    }
+} else {
+    Write-Host "[!] VULNERABLE: Code Integrity Config registry key does not exist." -ForegroundColor Red
+    $Vulnerable = $true
+}
+
+# 2. Check HVCI Status
+$ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+if (Test-Path $ScenariosPath) {
+    $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
+    if ($null -ne $HvciStatus -and $HvciStatus.Enabled -eq 1) {
+        Write-Host "[+] Memory Integrity (HVCI) is enabled." -ForegroundColor Green
+    } else {
+        Write-Host "[!] VULNERABLE: Memory Integrity (HVCI) is disabled in the registry." -ForegroundColor Red
+        $Vulnerable = $true
+    }
+} else {
+    Write-Host "[!] VULNERABLE: Memory Integrity scenario registry path does not exist." -ForegroundColor Red
+    $Vulnerable = $true
+}
+
+# 3. Final Verdict
+if ($Vulnerable) {
+    Write-Host "`n[!] Verification FAILED: The Vulnerable Driver Blocklist is not fully secured." -ForegroundColor Red
+} else {
+    Write-Host "`n[+] Verification PASSED: The Vulnerable Driver Blocklist and HVCI are correctly configured." -ForegroundColor Green
+}</xhtml:code>
+        </xhtml:pre>
+        <xhtml:hr />
+      </fixtext>
+      <fix system="urn:xccdf:fix:script:powershell"># Configure-DriverBlocklist.ps1
+# Description: Enables the Microsoft Vulnerable Driver Blocklist in the registry and validates VBS/HVCI settings.
+
+Write-Host "Applying hardening requirement: Enable WDAC Driver Blocklist..." -ForegroundColor Cyan
+
+# 1. Configure the registry settings to enable the blocklist
+$RegPath = "HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config"
+$ValueName = "VulnerableDriverBlocklistEnable"
+
+if (-not (Test-Path $RegPath)) {
+    Write-Host "[+] Creating registry path: $RegPath" -ForegroundColor Gray
+    New-Item -Path $RegPath -Force | Out-Null
+}
+
+Write-Host "[+] Setting registry value: $ValueName = 1" -ForegroundColor Gray
+Set-ItemProperty -Path $RegPath -Name $ValueName -Value 1 -Type DWord -ErrorAction Stop
+
+# 2. Validate VBS / HVCI Configuration
+$ScenariosPath = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+if (Test-Path $ScenariosPath) {
+    $HvciStatus = Get-ItemProperty -Path $ScenariosPath -Name "Enabled" -ErrorAction SilentlyContinue
+    if ($null -ne $HvciStatus -and $HvciStatus.Enabled -eq 1) {
+        Write-Host "[+] Pre-requisite Check: Memory Integrity (HVCI) is enabled." -ForegroundColor Green
+    } else {
+        Write-Host "[!] Warning: Memory Integrity (HVCI) is disabled. The blocklist requires HVCI for hypervisor enforcement." -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "[!] Warning: Memory Integrity scenario configuration not found. Check VBS settings." -ForegroundColor Yellow
+}
+
+Write-Host "[+] Configuration applied successfully. A reboot is required to activate the blocklist." -ForegroundColor Green</fix>
+      <check system="http://oval.mitre.org/XMLSchema/oval-definitions-5">
+        <check-content-ref href="ad-hardening-oval.xml" name="oval:org.adhardening:def:8036" />
       </check>
     </Rule>
   </Group>
