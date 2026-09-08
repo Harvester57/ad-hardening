@@ -1,13 +1,13 @@
 # Get-ElamPolicyStatus.ps1
-# Description: Audits registry configuration of the Early Launch Antimalware (ELAM) policy.
+# Description: Audits registry configuration of the Early Launch Antimalware (ELAM) policy on PAWs.
 
-Write-Host "--- Auditing ELAM Boot-Start Policy ---" -ForegroundColor Cyan
+Write-Host "--- Auditing ELAM Boot-Start Policy on PAW ---" -ForegroundColor Cyan
 
 $script:Vulnerable = $false
 
 $Path = "HKLM:\SYSTEM\CurrentControlSet\Policies\EarlyLaunch"
 $Name = "DriverLoadPolicy"
-$Expected = 3
+$Expected = 1
 
 if (Test-Path $Path) {
     $Reg = Get-ItemProperty -Path $Path -ErrorAction SilentlyContinue
