@@ -4,13 +4,28 @@ _book/
 # Node dependencies
 node_modules/
 
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
 # Local/OS files
 .DS_Store
 Thumbs.db
 
-# DSC build outputs
-dsc/Build/Config/localhost.mof
+# DSC build outputs (compiled locally via Deploy-ADHardeningAudit.ps1)
+audit/dsc/Build/
+
+# SCAP local scan outputs and reports (may contain host telemetry/PII)
+audit/scap/*-results.xml
+audit/scap/*.result.xml
+audit/scap/*report*.html
+audit/scap/report.html
+
+# Generated guidebook outputs (compiled locally or via CI)
+AD-Hardening-Guidebook.md
+AD-Hardening-Guidebook.pdf
 
 # Incremental build cache
 .cache/
+
 

@@ -128,10 +128,11 @@ py scripts/generate_summary.py
 ```text
 npm run sitemap
 ```
-5. **Compile Consolidated Guidebook**: Re-compile the single consolidated guidebook file `AD-Hardening-Guidebook.md`:
+5. **Compile Consolidated Guidebook (Local / CI Only)**: Optionally compile the consolidated guidebook file `AD-Hardening-Guidebook.md` (and PDF via `npm run pdf:build`) to verify compilation locally:
 ```text
 py scripts/compile_docs.py
 ```
+Note: `AD-Hardening-Guidebook.md`, `AD-Hardening-Guidebook.pdf`, compiled DSC MOFs (`audit/dsc/Build/`), and local SCAP scan results/reports (`audit/scap/*-results.xml`, `*.result.xml`, `*report*.html`) are gitignored build/runtime artifacts and must **not** be committed to the repository.
 6. **Verify and Validate**: Run the unified pipeline check to verify markdown links, code blocks syntax, SUMMARY.md completeness, and compliance schema validity:
 ```powershell
 .\Verify-ADHardeningDocs.ps1
